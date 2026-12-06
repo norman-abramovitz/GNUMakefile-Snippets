@@ -14,6 +14,10 @@
 _HIDE   ?= _
 PROJECT ?= $(notdir $(CURDIR))
 
+# tag pushes, so it must never become the default goal by being the
+# first target make sees; the goal is restored at the end of this file.
+$(_HIDE)GH_RELEASE_GOAL := $(.DEFAULT_GOAL)
+
 # ── Release lifecycle (tag → publish / unpublish → untag) ─────
 # Settings:
 #   TAG          Release tag. Explicitly set, it applies to every verb.
@@ -131,3 +135,5 @@ unpublish:
 	@gh release view "$(TAG)" --json tagName,name,isDraft,assets \
 		--jq '"  " + .tagName + "  (" + .name + ")" + (if .isDraft then "  [draft]" else "" end), (.assets[] | "    " + .name)'
 	$($(_HIDE)DRY)gh release delete "$(TAG)" --yes
+
+.DEFAULT_GOAL := $($(_HIDE)GH_RELEASE_GOAL)

@@ -72,6 +72,10 @@ $(if $(wildcard $($(_HIDE)BOSH_RELEASE_DIR)/gh-release.mk),,$(error bosh-release
 include $($(_HIDE)BOSH_RELEASE_DIR)/gh-release.mk
 
 $(_HIDE)RELEASE_KIND := $(filter rc final,$(MAKECMDGOALS))
+# The script calls back into make. Passed through a variable so the
+# recipe text holds no literal $(MAKE): make runs such lines even under
+# -n, and `make -n release` must not release anything.
+$(_HIDE)SUBMAKE := $(MAKE)
 
 .PHONY: blobs testflight release
 
@@ -94,5 +98,5 @@ release: ## Cut a tagged release: make release rc|final
 	GITHUB_REPO='$(GITHUB_REPO)' TAG_PREFIX='$(TAG_PREFIX)' TAG_REMOTE='$(TAG_REMOTE)' \
 	RELEASE_MANIFESTS='$(RELEASE_MANIFESTS)' RELEASE_BRANCH='$(RELEASE_BRANCH)' \
 	RELEASE_DEPS_GREP='$(RELEASE_DEPS_GREP)' SKIP_TESTFLIGHT='$(SKIP_TESTFLIGHT)' \
-	DRYRUN='$(DRYRUN)' MAKE='$(MAKE)' \
+	CHANGELOG_DIR='$(CHANGELOG_DIR)' DRYRUN='$(DRYRUN)' MAKE='$($(_HIDE)SUBMAKE)' \
 	sh '$($(_HIDE)BOSH_RELEASE_DIR)/bosh-release-release.sh' $($(_HIDE)RELEASE_KIND)

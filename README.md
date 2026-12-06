@@ -311,6 +311,13 @@ neither, `make release` refuses. `SKIP_TESTFLIGHT=yes` puts a line at
 the top of the notes saying testflight was skipped. `DRYRUN=yes`
 prints the version and notes and changes nothing.
 
+A final checks everything that can fail for ordinary reasons (tracked
+changes, a detached HEAD without `RELEASE_BRANCH`, a branch behind its
+remote) before building, and pushes its commit and tag in one atomic
+push; if the push fails, the local commit and tag are undone. A re-run
+on a commit that is tagged but not published only publishes, and
+refuses if a rebuilt tarball's sha1 differs from the one in the notes.
+
 ### guards.mk — fail-fast recipe prerequisites
 
 `require-%` as a prerequisite fails the build early when a variable is
