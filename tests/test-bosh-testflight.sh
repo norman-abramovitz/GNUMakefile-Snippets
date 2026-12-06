@@ -68,4 +68,37 @@ printf 'include $(SNIPPETS)/bosh-release.mk\n' > "$FIX/c/Makefile"
 out=$(cd "$FIX/c" && make --no-print-directory -n testflight SNIPPETS="$SNIP" TESTFLIGHT_STEMCELLS=ubuntu-noble)
 echo "$out" | grep -q "TESTFLIGHT_STEMCELLS='ubuntu-noble'" || fail "make testflight settings: $out"
 echo "$out" | grep -q 'bosh-release-testflight.sh. run' || fail "make testflight runs the script: $out"
+# ── run: the whole cycle against a stub director ─────────────
+REAL_BOSH=$(command -v bosh)
+mkdir -p "$FIX/bin" "$FIX/rel/config"
+cat > "$FIX/bin/bosh" <<'STUB'
+#!/bin/sh
+echo "bosh[$BOSH_DEPLOYMENT] $*" >> "$CALLS"
+case "$*" in
+  int*) exec "$REAL_BOSH" "$@" ;;
+  *create-release*)
+    for a in "$@"; do case "$a" in --tarball=*) t=${a#--tarball=};; esac; done
+    d=$(mktemp -d); printf 'name: demo\nversion: 1+dev.7\n' > "$d/release.MF"
+    tar -czf "$t" -C "$d" ./release.MF; rm -rf "$d" ;;
+  stemcells) echo "bosh-warden-boshlite-ubuntu-jammy  1.1  ubuntu-jammy" ;;
+  cloud-config) printf 'vm_types: [{name: vm1}]\nnetworks: [{name: net1}]\ndisk_types: [{name: disk1}]\n' ;;
+  *deploy\ *) for a in "$@"; do case "$a" in *overrides.yml) cp "$a" "$OPS_COPY";; esac; done ;;
+esac
+STUB
+chmod +x "$FIX/bin/bosh"
+printf 'final_name: demo\n' > "$FIX/rel/config/final.yml"
+CALLS="$FIX/calls"; OPS_COPY="$FIX/deployed-ops.yml"; : > "$CALLS"
+export CALLS OPS_COPY REAL_BOSH
+(cd "$FIX/rel" && PATH="$FIX/bin:$PATH" BOSH_ENVIRONMENT=stub BOSH_DEPLOYMENT=prod-cf \
+    TESTFLIGHT_MANIFEST="$M" TEST_ERRANDS="smoke" sh "$TF" run) > "$FIX/run.out" 2>&1 \
+    || fail "run: $(cat "$FIX/run.out")"
+grep -v '] int ' "$CALLS" | grep -q 'prod-cf' && fail "an exported BOSH_DEPLOYMENT must never be touched: $(grep prod-cf "$CALLS")"
+[ "$(grep -c '^bosh\[demo-testflight\] -n delete-deployment --force' "$CALLS")" -ge 2 ] \
+    || fail "deployment deleted before and after"
+grep -q 'upload-stemcell https://bosh.io/d/stemcells/bosh-warden-boshlite-ubuntu-noble' "$CALLS" || fail "noble uploaded"
+grep -q 'upload-stemcell https://bosh.io/d/stemcells/bosh-warden-boshlite-ubuntu-resolute' "$CALLS" || fail "resolute uploaded"
+grep -q 'upload-stemcell .*ubuntu-jammy' "$CALLS" && fail "jammy is already there"
+grep -q 'run-errand smoke' "$CALLS" || fail "errand run"
+[ "$(bosh int "$M" -o "$OPS_COPY" --path /releases/name=demo/version)" = '1+dev.7' ] \
+    || fail "deploys the version just built"
 exit 0
