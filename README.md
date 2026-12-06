@@ -262,6 +262,18 @@ include snippets/go-release.mk
 `ci-release` refuses to run unless `VERSION=` was given explicitly on
 the command line — a version resolved by version.mk doesn't count.
 
+The `tag` / `publish` / `unpublish` / `untag` verbs come from
+gh-release.mk, which go-release.mk includes from beside itself — vendor
+both files.
+
+### gh-release.mk — GitHub release lifecycle
+
+`make tag` creates and pushes the annotated release tag, `make publish`
+creates the GitHub release and uploads `GH_ASSETS` (a prerelease when
+the tag has an alpha, beta or rc part), and `make unpublish TAG=…` /
+`make untag TAG=…` roll back. Build-agnostic: the snippet that builds the
+artifacts sets `GH_ASSETS`.
+
 Release notes come from `NOTES` (a file) when set; otherwise from the
 annotated tag body via `--notes-from-tag` when the tag has one; otherwise
 gh generates them from the commit log. `TAG_NOTES_CMD` is what puts a
