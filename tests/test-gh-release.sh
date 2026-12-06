@@ -36,3 +36,10 @@ echo "$out" | grep -q 'vendor both' || fail "missing-sibling message: $out"
 printf 'include $(SNIPPETS)/version.mk\ninclude $(SNIPPETS)/go-release.mk\n' \
     > "$FIX/r/Makefile"
 mk -n tag TAG=v9.9.9 > /dev/null || fail "go-release.mk lost the tag verb"
+
+# Included first, it must not make `tag` (which pushes) the default goal.
+mkdir -p "$FIX/first"
+printf 'include $(SNIPPETS)/gh-release.mk\nall:\n\t@echo default-ok\n' > "$FIX/first/Makefile"
+out=$(cd "$FIX/first" && make --no-print-directory -s SNIPPETS="$SNIP" 2>&1) || true
+[ "$out" = default-ok ] || fail "default goal after including gh-release.mk first: $out"
+exit 0
