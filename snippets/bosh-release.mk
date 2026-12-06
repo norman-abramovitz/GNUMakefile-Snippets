@@ -31,7 +31,10 @@
 #                       bosh.io stemcell name before the OS, used to
 #                       upload a missing stemcell. Default:
 #                       bosh-warden-boshlite
-#   BOSH_DEPLOYMENT     Default: <RELEASE_NAME>-testflight
+#   TESTFLIGHT_DEPLOYMENT
+#                       Default: <RELEASE_NAME>-testflight. An exported
+#                       BOSH_DEPLOYMENT is ignored on purpose: testflight
+#                       deletes the deployment it runs against.
 #   TEST_ERRANDS        Errands run after the deploy. Default: none
 #   GITHUB_OWNER        Required for release. GITHUB_REPO default:
 #                       <RELEASE_NAME>-boshrelease
@@ -53,7 +56,7 @@ TESTFLIGHT_MANIFEST        ?= ci/manifest.yml
 TESTFLIGHT_STEMCELLS       ?= ubuntu-jammy ubuntu-noble ubuntu-resolute
 TESTFLIGHT_PRIMARY_GROUP   ?= all
 TESTFLIGHT_STEMCELL_FAMILY ?= bosh-warden-boshlite
-BOSH_DEPLOYMENT            ?=
+TESTFLIGHT_DEPLOYMENT      ?=
 TEST_ERRANDS               ?=
 GITHUB_OWNER               ?=
 GITHUB_REPO                ?=
@@ -81,7 +84,7 @@ testflight: ## Deploy a dev build on each stemcell, run errands, tear down
 	TESTFLIGHT_STEMCELLS='$(TESTFLIGHT_STEMCELLS)' \
 	TESTFLIGHT_PRIMARY_GROUP='$(TESTFLIGHT_PRIMARY_GROUP)' \
 	TESTFLIGHT_STEMCELL_FAMILY='$(TESTFLIGHT_STEMCELL_FAMILY)' \
-	BOSH_DEPLOYMENT='$(BOSH_DEPLOYMENT)' \
+	TESTFLIGHT_DEPLOYMENT='$(TESTFLIGHT_DEPLOYMENT)' \
 	TEST_ERRANDS='$(TEST_ERRANDS)' \
 	sh '$($(_HIDE)BOSH_RELEASE_DIR)/bosh-release-testflight.sh' run
 

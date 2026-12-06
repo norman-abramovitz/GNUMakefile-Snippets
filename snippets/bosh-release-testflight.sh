@@ -12,8 +12,13 @@
 #       The whole cycle against BOSH_ENVIRONMENT (bosh CLI env vars).
 #       Settings from the environment: TESTFLIGHT_MANIFEST (required),
 #       TESTFLIGHT_STEMCELLS, TESTFLIGHT_STEMCELL_FAMILY, RELEASE_NAME,
-#       BOSH_DEPLOYMENT, TEST_ERRANDS. Missing stemcells are uploaded
-#       from bosh.io.
+#       TESTFLIGHT_DEPLOYMENT, TEST_ERRANDS. Missing stemcells are
+#       uploaded from bosh.io.
+#
+# The deployment name is TESTFLIGHT_DEPLOYMENT (default
+# <release>-testflight), never an inherited BOSH_DEPLOYMENT: testflight
+# deletes its deployment before and after the run, so it must not pick
+# up whatever deployment the caller's shell happens to target.
 set -eu
 
 VALID_OS="ubuntu-jammy ubuntu-noble ubuntu-resolute"
@@ -53,7 +58,7 @@ overrides() {
     cat <<EOF
 - type: replace
   path: /name
-  value: ${BOSH_DEPLOYMENT:-$release-testflight}
+  value: ${TESTFLIGHT_DEPLOYMENT:-$release-testflight}
 - type: replace
   path: /releases/name=$release
   value: {name: $release, version: $version}
@@ -117,7 +122,7 @@ run() {
     stemcells=${TESTFLIGHT_STEMCELLS:-$VALID_OS}
     family=${TESTFLIGHT_STEMCELL_FAMILY:-bosh-warden-boshlite}
     release=${RELEASE_NAME:-$(bosh int config/final.yml --path /final_name)}
-    BOSH_DEPLOYMENT=${BOSH_DEPLOYMENT:-$release-testflight}
+    BOSH_DEPLOYMENT=${TESTFLIGHT_DEPLOYMENT:-$release-testflight}
     export BOSH_DEPLOYMENT
     # shellcheck disable=SC2086 # word-split the OS list on purpose
     check_os $stemcells
@@ -131,6 +136,11 @@ run() {
     echo "== Building and uploading a dev release of $release"
     bosh -n create-release --force --tarball="$tmp/release.tgz"
     bosh -n upload-release --rebase "$tmp/release.tgz"
+    # Deploy exactly the version just built: "latest" could be another
+    # run's upload on a shared director.
+    mf=$(tar -tzf "$tmp/release.tgz" | grep -E '(^|/)release\.MF$' | head -n 1)
+    tar -xzf "$tmp/release.tgz" -C "$tmp" "$mf"
+    version=$(bosh int "$tmp/$mf" --path /version)
 
     bosh stemcells > "$tmp/stemcells"
     for os in $stemcells; do
@@ -150,7 +160,7 @@ run() {
     # Subshell: overrides sets its own EXIT trap, which must not replace
     # this one (it deletes the deployment).
     # shellcheck disable=SC2086
-    ( overrides "$TESTFLIGHT_MANIFEST" "$release" latest "$vm_type" "$network" "$disk_type" $stemcells ) \
+    ( overrides "$TESTFLIGHT_MANIFEST" "$release" "$version" "$vm_type" "$network" "$disk_type" $stemcells ) \
         > "$tmp/overrides.yml"
 
     echo "== Deploying $BOSH_DEPLOYMENT on: $stemcells"
