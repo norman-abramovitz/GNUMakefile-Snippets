@@ -279,6 +279,38 @@ annotated tag body via `--notes-from-tag` when the tag has one; otherwise
 gh generates them from the commit log. `TAG_NOTES_CMD` is what puts a
 body on the tag — see changelog.mk above.
 
+### bosh-release.mk — BOSH release testflight and releases
+
+For a BOSH release repo. Needs `version.mk`, `bump.mk` and
+`changelog.mk` included, and `gh-release.mk` vendored beside it.
+
+```make
+GITHUB_OWNER := cloudfoundry-community
+include mk/snippets/version.mk
+include mk/snippets/bump.mk
+include mk/snippets/changelog.mk
+include mk/snippets/bosh-release.mk
+```
+
+- `make testflight` builds a dev release, deploys `TESTFLIGHT_MANIFEST`
+  on every OS in `TESTFLIGHT_STEMCELLS` (default jammy, noble,
+  resolute), uploading missing stemcells from bosh.io, runs
+  `TEST_ERRANDS` and deletes the deployment. The first OS hosts every
+  instance group; each further OS gets a copy of
+  `TESTFLIGHT_PRIMARY_GROUP`. The director comes from the bosh CLI
+  environment variables.
+- `make release rc` tags `vX.Y.Z-rc.N` and publishes a GitHub
+  prerelease with the tarball.
+- `make release final` commits the final release (`releases/`,
+  `.final_builds/`, the release entry in `manifests/*.yml`, swept
+  `changelog.d/`), pushes it, tags `vX.Y.Z` and publishes.
+
+Release notes are the `changelog.d` fragments plus bot bump commits
+(`^Bumped `) since the last final, ending with a Deployment block. With
+neither, `make release` refuses. `SKIP_TESTFLIGHT=yes` puts a line at
+the top of the notes saying testflight was skipped. `DRYRUN=yes`
+prints the version and notes and changes nothing.
+
 ### guards.mk — fail-fast recipe prerequisites
 
 `require-%` as a prerequisite fails the build early when a variable is
