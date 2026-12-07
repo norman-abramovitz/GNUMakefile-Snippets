@@ -77,8 +77,9 @@ echo "bosh[$BOSH_DEPLOYMENT] $*" >> "$CALLS"
 case "$*" in
   int*) exec "$REAL_BOSH" "$@" ;;
   *create-release*)
-    for a in "$@"; do case "$a" in --tarball=*) t=${a#--tarball=};; esac; done
-    d=$(mktemp -d); printf 'name: demo\nversion: 1+dev.7\n' > "$d/release.MF"
+    v=1+dev.7
+    for a in "$@"; do case "$a" in --tarball=*) t=${a#--tarball=};; --version=*) v=${a#--version=};; esac; done
+    d=$(mktemp -d); printf 'name: demo\nversion: %s\n' "$v" > "$d/release.MF"
     tar -czf "$t" -C "$d" ./release.MF; rm -rf "$d" ;;
   stemcells) echo "bosh-warden-boshlite-ubuntu-jammy  1.1  ubuntu-jammy" ;;
   cloud-config) printf 'vm_types: [{name: vm1}]\nnetworks: [{name: net1}]\ndisk_types: [{name: disk1}]\n' ;;
@@ -99,6 +100,9 @@ grep -q 'upload-stemcell https://bosh.io/d/stemcells/bosh-warden-boshlite-ubuntu
 grep -q 'upload-stemcell https://bosh.io/d/stemcells/bosh-warden-boshlite-ubuntu-resolute' "$CALLS" || fail "resolute uploaded"
 grep -q 'upload-stemcell .*ubuntu-jammy' "$CALLS" && fail "jammy is already there"
 grep -q 'run-errand smoke' "$CALLS" || fail "errand run"
-[ "$(bosh int "$M" -o "$OPS_COPY" --path /releases/name=demo/version)" = '1+dev.7' ] \
-    || fail "deploys the version just built"
+deployed=$(bosh int "$M" -o "$OPS_COPY" --path /releases/name=demo/version)
+grep -q "create-release .*--version=$deployed" "$CALLS" || fail "deploys the version just built: $deployed"
+# A rebased upload gets a new version on the director, so the deploy
+# would pick up an older release that has the built version.
+grep -q 'upload-release .*--rebase' "$CALLS" && fail "upload must not rebase"
 exit 0
