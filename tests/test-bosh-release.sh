@@ -219,6 +219,10 @@ g commit -q --allow-empty -m "Bumped graft to v1.49.1"
 out=$(mk release rc DRYRUN=yes TAG_PREFIX=v-)
 echo "$out" | grep -q 'would release v-7.1.0-rc.1' || fail "v- prefix base: $out"
 
+# No release tag of the prefix: refuse, never release an unprefixed 0.1.0-rc.1.
+rc=0; out=$(mk release rc DRYRUN=yes TAG_PREFIX=r 2>&1) || rc=$?
+[ "$rc" -ne 0 ] && echo "$out" | grep -q "bump produced '0.1.0-rc.1'" || fail "no base must stop: $out"
+
 # The dependency line keeps only the newest bump of each dependency.
 g commit -q --allow-empty -m "Bumped graft to v1.50.0"
 g commit -q --allow-empty -m "Bumped libpcap to v1.11.1 for netsniff-ng"
