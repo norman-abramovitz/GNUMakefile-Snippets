@@ -3,7 +3,7 @@
 # tree: snippets/
 
 69bad28cf70adadfb80caa2ee6c8d7fb8595207e1f2aa9eaf1f80e2acdbdcf9d  actions.mk
-bfd153ee2ebaa87ee945cfc952ab8ef5d849399274a19b5b3f3fcd6357a427db  bosh-release-release.sh
+cd750b481216f39a874fe124bb578f50f5730cb23eb4c441ed6a9fb169cc20a5  bosh-release-release.sh
 9592754aeedf401327804d8239c6a67b2d049106b1990336cdb61b3c6f8985a3  bosh-release-testflight.sh
 f912051415283ca700489eefa58af3adfb85647d5924c86e0fa9974522c98012  bosh-release.mk
 70a23b848d62e117182694cfa05c011cf60823e020e0e3458d9009a73d12db01  bump.mk
