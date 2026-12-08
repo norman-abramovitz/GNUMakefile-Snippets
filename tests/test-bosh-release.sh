@@ -218,4 +218,14 @@ g tag -a v-7.0.0 -m v-7.0.0 HEAD~1
 g commit -q --allow-empty -m "Bumped graft to v1.49.1"
 out=$(mk release rc DRYRUN=yes TAG_PREFIX=v-)
 echo "$out" | grep -q 'would release v-7.1.0-rc.1' || fail "v- prefix base: $out"
+
+# The dependency line keeps only the newest bump of each dependency.
+g commit -q --allow-empty -m "Bumped graft to v1.50.0"
+g commit -q --allow-empty -m "Bumped libpcap to v1.11.1 for netsniff-ng"
+g commit -q --allow-empty -m "Bumped postgresql to v18.6 and v16.15"
+g commit -q --allow-empty -m "Bumped postgresql to v18.7 and v16.16"
+out=$(mk release rc DRYRUN=yes TAG_PREFIX=v-)
+deps=$(echo "$out" | grep 'Dependency updates')
+[ "$deps" = "- Dependency updates: Bumped spruce to v1.35.29; Bumped graft to v1.50.0; Bumped libpcap to v1.11.1 for netsniff-ng; Bumped postgresql to v18.7 and v16.16." ] \
+    || fail "newest bump per dependency: $deps"
 exit 0
