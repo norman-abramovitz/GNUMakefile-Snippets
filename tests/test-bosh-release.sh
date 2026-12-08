@@ -211,7 +211,7 @@ rm -f "$R/releases/demo/demo-4.2.0-rc.1.tgz"
 # Only bot commits since the final: they make the notes on their own.
 mk release rc
 [ "$(tags 'v4.2.0-rc.1')" = v4.2.0-rc.1 ] || fail "rc after final: $(tags 'v4.2*')"
-body v4.2.0-rc.1 | grep -q 'Bumped spruce to v1.35.29' || fail "bot bumps in notes"
+body v4.2.0-rc.1 | grep -q '^| spruce | .* | v1.35.29 |' || fail "bot bumps in notes"
 
 # TAG_PREFIX=v- picks its own family as the base.
 g tag -a v-7.0.0 -m v-7.0.0 HEAD~1
@@ -223,13 +223,54 @@ echo "$out" | grep -q 'would release v-7.1.0-rc.1' || fail "v- prefix base: $out
 rc=0; out=$(mk release rc DRYRUN=yes TAG_PREFIX=r 2>&1) || rc=$?
 [ "$rc" -ne 0 ] && echo "$out" | grep -q "bump produced '0.1.0-rc.1'" || fail "no base must stop: $out"
 
-# The dependency line keeps only the newest bump of each dependency.
+# Dependency updates are a table: one row per artifact version, newest
+# bump wins, no old version known before the first release.
 g commit -q --allow-empty -m "Bumped graft to v1.50.0"
 g commit -q --allow-empty -m "Bumped libpcap to v1.11.1 for netsniff-ng"
 g commit -q --allow-empty -m "Bumped postgresql to v18.6 and v16.15"
 g commit -q --allow-empty -m "Bumped postgresql to v18.7 and v16.16"
 out=$(mk release rc DRYRUN=yes TAG_PREFIX=v-)
-deps=$(echo "$out" | grep 'Dependency updates')
-[ "$deps" = "- Dependency updates: Bumped spruce to v1.35.29; Bumped graft to v1.50.0; Bumped libpcap to v1.11.1 for netsniff-ng; Bumped postgresql to v18.7 and v16.16." ] \
-    || fail "newest bump per dependency: $deps"
+deps=$(echo "$out" | grep '^|' || true)
+want='| Artifact | Old version | New version | Notes |
+|----------|-------------|-------------|-------|
+| spruce | — | v1.35.29 |  |
+| graft | — | v1.50.0 |  |
+| libpcap | — | v1.11.1 | for netsniff-ng |
+| postgresql | — | v16.16 |  |
+| postgresql | — | v18.7 |  |'
+[ "$deps" = "$want" ] || fail "dependency table: $deps"
+echo "$out" | grep -qx -- '- Dependency updates:' || fail "dependency list item: $out"
+
+# After a release: the old version is the last bump before it, or the
+# subject's own "from"; versions pair by major.
+g tag -a v-7.1.0 -m v-7.1.0 HEAD
+g commit -q --allow-empty -m "Bumped graft to v1.51.0"
+g commit -q --allow-empty -m "Bumped redis from v7.2.7 to v7.2.17"
+g commit -q --allow-empty -m "Bumped postgresql to v18.8 and v16.17"
+g commit -q --allow-empty -m "Bumped nmap to v7.99"
+g commit -q --allow-empty -m "Bumped nmap to v7.993"
+out=$(mk release rc DRYRUN=yes TAG_PREFIX=v-)
+deps=$(echo "$out" | grep '^|' | tail -n +3 || true)
+want='| graft | v1.50.0 | v1.51.0 |  |
+| redis | v7.2.7 | v7.2.17 |  |
+| postgresql | v16.16 | v16.17 |  |
+| postgresql | v18.7 | v18.8 |  |
+| nmap | — | v7.993 |  |'
+[ "$deps" = "$want" ] || fail "old versions: $deps"
+
+# Old versions from earlier release notes: a table row, or the old
+# "Dependency updates:" line.
+printf '%s\n' 'Release v-7.2.0' '' '- Dependency updates: Bumped screen to v5.0.3.' '' \
+    '| Artifact | Old version | New version | Notes |' '|---|---|---|---|' \
+    '| valkey | v9.1.0 | v9.2.1 |  |' '| libpcap | v1.10.5 | v1.11.1 | for netsniff-ng |' \
+    | g tag -a v-7.2.0 -F - HEAD
+g commit -q --allow-empty -m "Bumped screen to v5.0.4"
+g commit -q --allow-empty -m "Bumped valkey to v9.3.0"
+g commit -q --allow-empty -m "Bumped libpcap to v1.11.2 for netsniff-ng"
+out=$(mk release rc DRYRUN=yes TAG_PREFIX=v-)
+deps=$(echo "$out" | grep '^|' | tail -n +3 || true)
+want='| screen | v5.0.3 | v5.0.4 |  |
+| valkey | v9.2.1 | v9.3.0 |  |
+| libpcap | v1.11.1 | v1.11.2 | for netsniff-ng |'
+[ "$deps" = "$want" ] || fail "old versions from release notes: $deps"
 exit 0
