@@ -186,7 +186,7 @@ to use:
 
 ```bash
 make changelog-deps-check          # how many have landed since the last tag
-make changelog-deps                # draft the fragment from them
+make changelog-deps                # write the fragment from them
 ```
 
 `changelog-deps-check` prints the count whether or not anything is missing,
@@ -196,8 +196,24 @@ releases. It warns and never fails, and is deliberately not wired into
 changes, reverts and the bumps themselves, and a gate with that
 false-positive rate gets routed around rather than obeyed.
 
-`changelog-deps` writes a draft to rewrite into prose — the prose is what
-ships. A security bump usually wants moving to `[Security Updates]` by hand.
+`changelog-deps` writes the fragment as a table, ready to ship:
+
+```markdown
+| Artifact | Old version | New version | Notes |
+|----------|-------------|-------------|-------|
+| postgresql | v16.14 | v16.16 |  |
+| postgresql | v18.4 | v18.7 |  |
+| libpcap | v1.10.5 | v1.11.1 | for netsniff-ng |
+```
+
+Each bump subject reads `<artifact> [from <old>] to <new>[ and <new>...]
+[<notes>]`. A bump of several versions gives a row per version, paired by
+major version. Repeated bumps of one artifact give one row: the newest
+version, and the old version from the first bump's `from`, else from the
+newest earlier release notes that name it (the annotated release tags,
+which `make release` writes), else from the newest bump commit before the
+release, else `—`. A security bump usually wants its own line in
+`[Security Updates]` as well.
 
 Pin the prefix in the bot's own config so the log grep keeps matching. For
 Dependabot:
