@@ -17,7 +17,9 @@ grep -q '  b.sh$' "$MF" || fail "b.sh entry"
 grep -q '  snippets.sha256$' "$MF" && fail "manifest lists itself"
 
 # mktemp leaves 0600; the generated manifest should be normally readable
-mode=$(stat -f '%Lp' "$MF" 2>/dev/null || stat -c '%a' "$MF" 2>/dev/null)
+# GNU stat first: GNU `stat -f` is filesystem status and succeeds with
+# the wrong output, so the BSD form must be the fallback.
+mode=$(stat -c '%a' "$MF" 2>/dev/null || stat -f '%Lp' "$MF" 2>/dev/null)
 [ "$mode" = "644" ] || fail "manifest mode after generate: $mode"
 
 # stock tool verifies the generated file

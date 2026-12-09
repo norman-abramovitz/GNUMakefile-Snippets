@@ -42,7 +42,9 @@ row=$(sl_entry "$M" demo.mk)
 [ "$(sl_entries "$M" | wc -l | tr -d ' ')" = "1" ] || fail "duplicate entry after update"
 
 # mktemp leaves 0600; sl_update_entry restores a normal, readable mode
-mode=$(stat -f '%Lp' "$M" 2>/dev/null || stat -c '%a' "$M" 2>/dev/null)
+# GNU stat first: GNU `stat -f` is filesystem status and succeeds with
+# the wrong output, so the BSD form must be the fallback.
+mode=$(stat -c '%a' "$M" 2>/dev/null || stat -f '%Lp' "$M" 2>/dev/null)
 [ "$mode" = "644" ] || fail "manifest mode after update: $mode"
 
 # Append when untracked
