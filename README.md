@@ -37,7 +37,7 @@ Afterwards:
 |---|---|
 | `make snippets-status` | Is anything stale, edited, or diverged? (CI-friendly: exit 1 on drift) |
 | `make snippets-report` | What exactly changed, both sides, in prose? |
-| `make snippets-merge` | Bring upstream's changes in (three-way; conflicts get markers) |
+| `make snippets-merge` | Bring upstream's changes in (three-way; conflicts get markers), and add files upstream added since your newest pin |
 | `make snippets-patch` | Extract my local improvements for an upstream PR |
 | `make snippets-pin` | Identify a copy of unknown origin |
 

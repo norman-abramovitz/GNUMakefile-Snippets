@@ -77,4 +77,31 @@ edit_local "$F"
 merge -m "$M" > "$FIX/out" 2> "$FIX/err" || true
 grep -q 'uncommitted changes in git' "$FIX/err" && fail "warned for non-git consumer"
 
+# upstream adds a file after the pin: merge vendors it and records it in
+# the manifest; a file that existed upstream at the pin but was never
+# vendored was left out on purpose and stays out
+rm -rf "$FIX/upstream" "$FIX/consumer"
+git init -q "$FIX/upstream"; U="$FIX/upstream/snippets"; mkdir -p "$U"
+printf 'line1 demo\n' > "$U/demo.mk"; printf 'skip\n' > "$U/skipped.mk"
+upstream_manifest() {
+    (cd "$U" && for f in *.mk; do printf '%s  %s\n' "$(sl_sha256 "$f")" "$f"; done) > "$FIX/m"
+    mv "$FIX/m" "$U/snippets.sha256"
+}
+upstream_manifest
+(cd "$FIX/upstream" && git add -A && $GIT commit -qm one && git tag v-0.1.0)
+printf 'new\n' > "$U/new.mk"; upstream_manifest
+(cd "$FIX/upstream" && git add -A && $GIT commit -qm two && git tag v-0.2.0)
+make_consumer
+N="$FIX/consumer/mk/snippets/new.mk"
+(DRYRUN=yes merge -m "$M") > "$FIX/out" || fail "new-file dryrun exit: $(cat "$FIX/out")"
+grep -q 'DRYRUN: would add new.mk' "$FIX/out" || fail "dryrun did not preview the new file"
+[ ! -e "$N" ] || fail "dryrun added the new file"
+merge -m "$M" > "$FIX/out" || fail "new-file merge exit: $(cat "$FIX/out")"
+grep -q 'new.mk: added from v-0.2.0' "$FIX/out" || fail "new file not reported: $(cat "$FIX/out")"
+cmp -s "$N" "$U/new.mk" || fail "new file content"
+[ "$(printf '%s' "$(sl_entry "$M" new.mk)" | cut -f4)" = v-0.2.0 ] || fail "new file not in manifest"
+[ ! -e "$FIX/consumer/mk/snippets/skipped.mk" ] || fail "an unvendored older file was added"
+merge -m "$M" > "$FIX/out" || fail "second merge exit"
+grep -q 'added' "$FIX/out" && fail "second merge added again"
+
 echo ok
