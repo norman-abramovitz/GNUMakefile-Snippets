@@ -30,12 +30,14 @@ sh "$SNIP/changelog-assemble.sh" > "$FIX/notes" || fail "empty exit"
 
 # unwritable target dir: set -e turns this into a real failure instead
 # of the old false success (mkdir -p silently failed, a path still got
-# printed, exit 0)
-mkdir "$FIX/locked" && chmod 555 "$FIX/locked"
-rc=0
-out=$(sh "$SNIP/changelog-new.sh" -d "$FIX/locked/sub" 2>/dev/null) || rc=$?
-chmod 755 "$FIX/locked"
-[ "$rc" -ne 0 ] || fail "unwritable dir should fail, not exit 0"
-[ -z "$out" ] || fail "unwritable dir printed a path: $out"
+# printed, exit 0). Root writes through mode 555, so it can't run there.
+if [ "$(id -u)" -ne 0 ]; then
+    mkdir "$FIX/locked" && chmod 555 "$FIX/locked"
+    rc=0
+    out=$(sh "$SNIP/changelog-new.sh" -d "$FIX/locked/sub" 2>/dev/null) || rc=$?
+    chmod 755 "$FIX/locked"
+    [ "$rc" -ne 0 ] || fail "unwritable dir should fail, not exit 0"
+    [ -z "$out" ] || fail "unwritable dir printed a path: $out"
+fi
 
 echo ok
