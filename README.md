@@ -313,8 +313,11 @@ include mk/snippets/bosh-release.mk
   resolute), uploading missing stemcells from bosh.io, runs
   `TEST_ERRANDS` and deletes the deployment. The first OS hosts every
   instance group; each further OS gets a copy of
-  `TESTFLIGHT_PRIMARY_GROUP`. The director comes from the bosh CLI
-  environment variables.
+  `TESTFLIGHT_PRIMARY_GROUP`. Every group gets the first vm type,
+  network and disk type of the default cloud config, unless
+  `TESTFLIGHT_VM_TYPE`, `TESTFLIGHT_NETWORK` or `TESTFLIGHT_DISK_TYPE`
+  names one (needed on a director with only named cloud configs). The
+  director comes from the bosh CLI environment variables.
 - `make release rc` tags `vX.Y.Z-rc.N` and publishes a GitHub
   prerelease with the tarball.
 - `make release final` commits the final release (`releases/`,
