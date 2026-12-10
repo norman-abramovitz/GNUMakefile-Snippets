@@ -81,8 +81,8 @@ case "$*" in
     for a in "$@"; do case "$a" in --tarball=*) t=${a#--tarball=};; --version=*) v=${a#--version=};; esac; done
     d=$(mktemp -d); printf 'name: demo\nversion: %s\n' "$v" > "$d/release.MF"
     tar -czf "$t" -C "$d" ./release.MF; rm -rf "$d" ;;
-  stemcells) echo "bosh-warden-boshlite-ubuntu-jammy  1.1  ubuntu-jammy" ;;
-  cloud-config) printf 'vm_types: [{name: vm1}]\nnetworks: [{name: net1}]\ndisk_types: [{name: disk1}]\n' ;;
+  stemcells) echo "${STUB_STEMCELLS-bosh-warden-boshlite-ubuntu-jammy  1.1  ubuntu-jammy}" ;;
+  cloud-config) [ -z "${STUB_NO_CLOUD_CONFIG:-}" ] || exit 1; printf 'vm_types: [{name: vm1}]\nnetworks: [{name: net1}]\ndisk_types: [{name: disk1}]\n' ;;
   *deploy\ *) for a in "$@"; do case "$a" in *overrides.yml) cp "$a" "$OPS_COPY";; esac; done ;;
 esac
 STUB
@@ -105,4 +105,17 @@ grep -q "create-release .*--version=$deployed" "$CALLS" || fail "deploys the ver
 # A rebased upload gets a new version on the director, so the deploy
 # would pick up an older release that has the built version.
 grep -q 'upload-release .*--rebase' "$CALLS" && fail "upload must not rebase"
+[ "$(bosh int "$M" -o "$OPS_COPY" --path /instance_groups/0/vm_type)" = vm1 ] || fail "vm type from the default cloud config"
+# Names from the environment: no default cloud config is read. A missing
+# jammy is fetched under bosh.io's -go_agent name.
+: > "$CALLS"
+(cd "$FIX/rel" && PATH="$FIX/bin:$PATH" BOSH_ENVIRONMENT=stub STUB_NO_CLOUD_CONFIG=1 STUB_STEMCELLS='' \
+    TESTFLIGHT_VM_TYPE=tf-vm TESTFLIGHT_NETWORK=tf-net TESTFLIGHT_DISK_TYPE=tf-disk \
+    TESTFLIGHT_MANIFEST="$M" sh "$TF" run) > "$FIX/run.out" 2>&1 \
+    || fail "run with named types: $(cat "$FIX/run.out")"
+grep -q '] cloud-config' "$CALLS" && fail "cloud-config read although every name was set"
+[ "$(bosh int "$M" -o "$OPS_COPY" --path /instance_groups/0/vm_type)" = tf-vm ] || fail "TESTFLIGHT_VM_TYPE"
+[ "$(bosh int "$M" -o "$OPS_COPY" --path /instance_groups/0/networks/0/name)" = tf-net ] || fail "TESTFLIGHT_NETWORK"
+grep -q 'upload-stemcell https://bosh.io/d/stemcells/bosh-warden-boshlite-ubuntu-jammy-go_agent$' "$CALLS" || fail "jammy fetched as -go_agent"
+grep -q 'upload-stemcell https://bosh.io/d/stemcells/bosh-warden-boshlite-ubuntu-noble$' "$CALLS" || fail "noble fetched without a suffix"
 exit 0
