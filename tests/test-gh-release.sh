@@ -24,6 +24,16 @@ mk publish TAG=v1.3.0-rc.1 DRYRUN=yes | grep -q -- '--prerelease' \
 mk publish TAG=v1.3.0 DRYRUN=yes | grep -q -- '--prerelease' \
     && fail "a final tag must not publish as a prerelease"
 
+# No release tag yet: version.mk falls back to 0.0.0-unknown, and tag
+# must refuse it rather than push v0.0.0-unknown.
+git init -q "$FIX/new"
+(cd "$FIX/new" && $GIT commit -q --allow-empty -m one)
+cp "$FIX/r/Makefile" "$FIX/new/Makefile"
+rc=0; out=$( (cd "$FIX/new" && make --no-print-directory -s tag DRYRUN=yes SNIPPETS="$SNIP") 2>&1) || rc=$?
+[ "$rc" -ne 0 ] || fail "tag with no version must fail: $out"
+echo "$out" | grep -q 'no release version' || fail "no-version message: $out"
+echo "$out" | grep -q 'DRYRUN: git' && fail "no-version tag still ran git: $out"
+
 # go-release.mk vendored without its sibling refuses with a clear message.
 mkdir -p "$FIX/lone"
 cp "$SNIP/version.mk" "$SNIP/go-release.mk" "$FIX/lone/"
