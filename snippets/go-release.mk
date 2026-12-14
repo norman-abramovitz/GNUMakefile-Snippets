@@ -90,7 +90,7 @@ release-$(1)/$(2)-$(PROJECT): $(_HIDE)REL_EXE = $$($(_HIDE)REL_BASE)$(if $(patsu
 release-$(1)/$(2)-$(PROJECT):
 	@echo "Building $$(PROJECT) $$(RELEASE_VERSION) for $(1)/$(2)..."
 	@CGO_ENABLED=$$(CGO_ENABLED) GOOS=$(1) GOARCH=$(2) go build -o "$$($(_HIDE)REL_EXE)" -ldflags "$$($(_HIDE)REL_LDFLAGS)" $$(RELEASE_PACKAGES)
-	@shasum -a $$(patsubst sha%,%,$$(RELEASE_CHECKSUM)) "$$($(_HIDE)REL_EXE)" > "$$($(_HIDE)REL_BASE).$$(RELEASE_CHECKSUM)"
+	@cd "$$(dir $$($(_HIDE)REL_EXE))" && shasum -a $$(patsubst sha%,%,$$(RELEASE_CHECKSUM)) "$$(notdir $$($(_HIDE)REL_EXE))" > "$$(notdir $$($(_HIDE)REL_BASE)).$$(RELEASE_CHECKSUM)"
 endef
 
 $(foreach target,$(TARGETS),$(eval $(call $(_HIDE)release_target_impl,$(word 1,$(subst /, ,$(target))),$(word 2,$(subst /, ,$(target))))))
