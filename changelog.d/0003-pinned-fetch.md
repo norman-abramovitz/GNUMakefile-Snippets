@@ -9,3 +9,6 @@
 - `make tag` in a repo with no release tag yet tagged and pushed
   `v0.0.0-unknown`, version.mk's fallback, because the fallback passed
   the tag-shape check. It now refuses and asks for `TAG=` or `VERSION=`.
+- go-release's checksum files named the artifact as
+  `releases/<artifact>`, so `shasum -c` failed next to a downloaded
+  release asset. They now name the bare artifact.
