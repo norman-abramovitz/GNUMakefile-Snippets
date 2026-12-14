@@ -260,6 +260,29 @@ build:
 	$($(_HIDE)GO_ENV) go build -o bin/app ./cmd/app
 ```
 
+### pinned-fetch.mk — pinned release binaries
+
+`$(PINNED_FETCH)` installs one binary from a release tar.gz only when
+the archive's sha256 equals both your pin and the project's published
+checksums file; a mismatch deletes the download and installs nothing. A
+cached archive that matches the pin needs no network, and every run
+extracts again, so an edited binary is replaced. Archive names differ
+per project, so the recipe names them:
+
+```make
+include snippets/pinned-fetch.mk
+
+TRIVY_VERSION            = 0.76.2
+TRIVY_SHA256_linux-amd64 = <sha256 of the archive>
+
+trivy:
+	$(PINNED_FETCH) -u https://github.com/aquasecurity/trivy/releases/download/v$(TRIVY_VERSION) \
+	  -a trivy_$(TRIVY_VERSION)_Linux-64bit.tar.gz -s trivy_$(TRIVY_VERSION)_checksums.txt \
+	  -p $(TRIVY_SHA256_linux-amd64) -b trivy -d bin/linux-amd64
+```
+
+Logic is in `pinned-fetch.sh` (needs `snippets-lib.sh`); vendor the tree.
+
 ### go-release.mk — cross-compiled Go release fan-out
 
 One release target per `TARGETS` os/arch pair, artifacts named
