@@ -215,6 +215,14 @@ which `make release` writes), else from the newest bump commit before the
 release, else `—`. A security bump usually wants its own line in
 `[Security Updates]` as well.
 
+The window starts at the last final release, so bumps made before a
+prerelease tag are included. A PR number or Dependabot group name in a
+subject goes in Notes without splitting the artifact's row; any other note
+keeps its own row. A grouped Dependabot commit gets a row per update, read
+from the commit body. If the fragment already exists, `changelog-deps`
+leaves it alone, prints the current table and fails: update the fragment
+from the table, or delete it and run again.
+
 Pin the prefix in the bot's own config so the log grep keeps matching. For
 Dependabot:
 
