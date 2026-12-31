@@ -313,6 +313,22 @@ The `tag` / `publish` / `unpublish` / `untag` verbs come from
 gh-release.mk, which go-release.mk includes from beside itself — vendor
 both files.
 
+### npm-release.mk — npm package for a GitHub release
+
+`make release-all` packs a JavaScript package into the `.tgz` that
+`npm install -g <file or URL>` takes, with a checksum file, for a release
+on GitHub. Nothing goes to the npm registry. `PACK_WITH := bun` packs
+with Bun instead of npm. The version is the one in `package.json`:
+
+```make
+VERSION_CMD := node -p "require('./package.json').version"
+include snippets/version.mk
+include snippets/npm-release.mk
+```
+
+The `tag` / `publish` / `unpublish` / `untag` verbs come from
+gh-release.mk — vendor both files.
+
 ### gh-release.mk — GitHub release lifecycle
 
 `make tag` creates and pushes the annotated release tag, `make publish`
